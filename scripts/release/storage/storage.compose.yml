@@ -1,0 +1,11 @@
+services:
+  ui:
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m,mode=1777
+      - /app/apps/ui/.next/cache:rw,nosuid,nodev,size=128m,uid=1000,gid=1000
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

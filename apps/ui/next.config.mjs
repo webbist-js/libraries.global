@@ -16,6 +16,7 @@ const nextConfig = {
   // Separate build output for a concurrent local beta/E2E preview.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   output: env.NEXT_OUTPUT,
+  cacheMaxMemorySize: 50 * 1024 * 1024,
   // Docker pruning omits QA fixtures; CI separately checks the full test project.
   typescript: {
     tsconfigPath:
@@ -31,6 +32,7 @@ const nextConfig = {
   // Enable cacheComponents when caching strategy is introduced
   // cacheComponents: true,
   experimental: {
+    ...(env.NEXT_OUTPUT === "standalone" && { isrFlushToDisk: false }),
     turbopackFileSystemCacheForDev: true,
   },
   reactCompiler: true,

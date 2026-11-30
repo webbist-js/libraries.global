@@ -1,0 +1,8 @@
+[Unit]
+Description=Remove unused Libraries Global release images and completed acceptance dumps
+After=docker.service
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+ExecStart=/usr/bin/flock -w 300 /opt/libraries-global/release-agent.lock /usr/local/sbin/libraries-global-storage-cleanup

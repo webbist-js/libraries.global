@@ -1,0 +1,7 @@
+[Unit]
+Description=Hourly Libraries Global release storage cleanup
+[Timer]
+OnCalendar=hourly
+Persistent=true
+[Install]
+WantedBy=timers.target

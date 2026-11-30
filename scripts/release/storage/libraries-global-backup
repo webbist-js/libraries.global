@@ -1,0 +1,32 @@
+#!/usr/bin/python3
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+root = Path('/var/backups/libraries-global')
+pending = root / 'pending.dump'
+os.umask(0o077)
+pending.unlink(missing_ok=True)
+if shutil.disk_usage(root).free < 4 * 1024**3:
+    raise SystemExit('Insufficient space for a new backup')
+raw = subprocess.check_output(['docker','inspect','--format','{{json .Config.Env}}','libraries-global-app-cms-1'])
+cms = dict(item.split('=', 1) for item in json.loads(raw))
+env = dict(os.environ, PGSSLMODE='verify-full', PGSSLROOTCERT='/ca.crt', PGCONNECT_TIMEOUT='15')
+for client, app in [('PGHOST','HOST'),('PGPORT','PORT'),('PGUSER','USERNAME'),('PGDATABASE','NAME'),('PGPASSWORD','PASSWORD')]:
+    env[client] = cms['DATABASE_' + app]
+command = ['docker','run','--rm','--network','host','--memory','512m','--cpus','1','--ulimit','fsize=2147483648:2147483648']
+command += ['-v','/opt/libraries-global/database-ca.crt:/ca.crt:ro','-v',str(root)+':/backup']
+for key in ('PGSSLMODE','PGSSLROOTCERT','PGCONNECT_TIMEOUT','PGHOST','PGPORT','PGUSER','PGDATABASE','PGPASSWORD'):
+    command.extend(['-e', key])
+image = 'postgres@sha256:3645570cccdfa447589da9f57dd740faa29b30938e861289a5574b6ca6b03826'
+try:
+    subprocess.run(command + [image,'sh','-ec','umask 077; pg_dump -Fc --lock-wait-timeout=30s -f /backup/pending.dump; pg_restore --file=/dev/null /backup/pending.dump'], env=env, check=True)
+    if pending.stat().st_size == 0:
+        raise RuntimeError('Empty backup')
+    with pending.open('rb') as archive:
+        os.fsync(archive.fileno())
+    pending.replace(root / 'database.dump')
+finally:
+    pending.unlink(missing_ok=True)

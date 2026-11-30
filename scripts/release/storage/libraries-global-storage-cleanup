@@ -1,0 +1,33 @@
+#!/usr/bin/python3
+import json
+from pathlib import Path
+import subprocess
+import time
+
+def docker(*args):
+    return subprocess.check_output(['docker', *args], text=True).splitlines()
+
+root = Path('/opt/libraries-global')
+containers = docker('ps','-aq')
+protected = set(docker('inspect','--format','{{.Image}}', *containers)) if containers else set()
+if not protected:
+    raise SystemExit('No production container inventory')
+registry = json.loads(Path('/etc/libraries-global/release-agent.json').read_text())['registry']
+if not registry or '/' not in registry or registry.endswith('/'):
+    raise SystemExit('Expected a namespaced release registry')
+images = docker('image','ls','--no-trunc','--digests','--format','{{.Repository}} {{.Digest}} {{.ID}}')
+for row in set(images):
+    repo, digest, image = row.split()
+    if repo.startswith(registry + '/') and digest.startswith('sha256:') and image not in protected:
+        subprocess.run(['docker','image','rm',repo+'@'+digest],check=True,stdout=subprocess.DEVNULL)
+
+# Release acceptance temporarily needs its own isolated database and restore archive.
+# Remove its old dump once a newer verified scheduled backup exists and the run has ended.
+backup = Path('/var/backups/libraries-global/database.dump')
+if backup.is_file():
+    cutoff = min(backup.stat().st_mtime, time.time()-86400)
+    for archive in root.glob('acceptance-*/database.dump'):
+        receipt = archive.parent / 'cleanup.json'
+        if receipt.is_file() and archive.stat().st_mtime < cutoff:
+            if json.loads(receipt.read_text()).get('resources_removed') is True:
+                archive.unlink()
