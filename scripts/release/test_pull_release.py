@@ -32,6 +32,16 @@ def fixture():
 
 
 class SourceTests(unittest.TestCase):
+    def test_compose_applies_storage_limits_for_current_and_legacy_profiles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for selection in ("", "ANALYSIS_IMAGE=example"):
+                (root / "release.env").write_text(selection)
+                args = release.compose_arguments(root, "up", "-d")
+                files = [args[i + 1] for i, arg in enumerate(args) if arg == "-f"]
+                self.assertEqual(files, ["app.compose.yml", "storage.compose.yml"])
+                self.assertEqual("analysis" in args, bool(selection))
+
     def test_exact_successful_main_publisher(self):
         selected = release.candidate(fixture().__getitem__)
         self.assertEqual(selected, {"manifest": MANIFEST, "run": "100:2"})

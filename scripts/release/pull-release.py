@@ -36,7 +36,7 @@ DATA_PATHS = (
     "apps/ui/src/app/api/cron/", "apps/ui/src/lib/stripe",
 )
 RUNTIME_FILES = (
-    "release.env", "app.compose.yml", "ui.production.env", "strapi.production.env",
+    "release.env", "app.compose.yml", "storage.compose.yml", "ui.production.env", "strapi.production.env",
     "atlas.production.env", "events.production.env", "web.env", "web.compose.yml",
     "analysis.production.env", "analysis-worker.production.env",
     "web.Caddyfile", "database-ca.crt", "search-ca.crt",
@@ -142,7 +142,7 @@ def compose_arguments(root, *args):
     selected = (Path(root) / "release.env").read_text()
     analysis = ["--profile", "analysis"] if any(line.startswith("ANALYSIS_IMAGE=") for line in selected.splitlines()) else []
     return ["docker", "compose", "--env-file", "release.env", "-f", "app.compose.yml",
-            "--profile", "workers", *analysis, *args]
+            "-f", "storage.compose.yml", "--profile", "workers", *analysis, *args]
 
 
 def compose(root, docker_config, *args):

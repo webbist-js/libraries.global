@@ -62,3 +62,21 @@ consent gates. Live confirmation requires a dedicated, matching
 Bridge-key rotation can accept the previous key until an explicit
 `STRAPI_BRIDGE_PREVIOUS_VALID_UNTIL`, capped at one day; remove the overlap after
 both senders use the new key.
+
+## Production storage limits
+
+On a host provisioned with the release agent configuration, run
+`scripts/release/storage/install.sh` as root **before updating the pull agent**.
+The installer provisions the Compose override, the volatile 64 MiB journal,
+and both systemd timers. The agent includes the override during deployment and
+rollback. The UI image disables ISR disk writes for standalone builds and uses
+a 50 MiB memory cache. Compose mounts the UI root read-only and gives its cache
+directory a 128 MiB tmpfs. Keep the existing startup override when rolling back
+to an image built before the ISR setting was included.
+
+The daily 02:15 UTC database backup validates a temporary PostgreSQL archive
+before atomically replacing the retained dump. A failed backup preserves the
+previous one. The hourly cleanup shares the release lock, preserves images
+referenced by containers, and removes completed acceptance dumps after a newer
+scheduled backup exists and the acceptance dump is at least a day old.
+Verify both timers with `systemctl list-timers 'libraries-global-*'`.

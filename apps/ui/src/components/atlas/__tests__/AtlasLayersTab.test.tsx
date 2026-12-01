@@ -21,6 +21,9 @@ import {
   waitFor,
 } from "@/test/render"
 
+// Icon loading schedules network callbacks beyond the lifetime of the test DOM.
+vi.mock("@iconify/react", () => ({ Icon: () => null }))
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()

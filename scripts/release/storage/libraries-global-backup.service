@@ -1,0 +1,7 @@
+[Unit]
+Description=Create and validate the single local production database backup
+After=docker.service
+[Service]
+Type=oneshot
+TimeoutStartSec=45min
+ExecStart=/usr/local/sbin/libraries-global-backup
