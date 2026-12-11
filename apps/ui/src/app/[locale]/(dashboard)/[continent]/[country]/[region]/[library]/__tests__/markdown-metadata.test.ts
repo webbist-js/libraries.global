@@ -13,6 +13,14 @@ vi.mock("@/lib/strapi-api/content/server", () => ({ fetchLibrary }))
 
 import { generateMetadata } from "@/app/[locale]/(dashboard)/[continent]/[country]/[region]/[library]/page"
 
+const params = {
+  locale: "en",
+  continent: "europe",
+  country: "england",
+  region: "london",
+  library: "central-library",
+}
+
 it("advertises the canonical library Markdown variant", async () => {
   fetchLibrary.mockResolvedValue({
     data: {
@@ -27,13 +35,7 @@ it("advertises the canonical library Markdown variant", async () => {
   })
 
   const metadata = await generateMetadata({
-    params: Promise.resolve({
-      locale: "en",
-      continent: "europe",
-      country: "england",
-      region: "london",
-      library: "central-library",
-    }),
+    params: Promise.resolve(params),
   })
 
   expect(metadata.alternates?.canonical).toBe(
@@ -42,4 +44,24 @@ it("advertises the canonical library Markdown variant", async () => {
   expect(metadata.alternates?.types?.["text/markdown"]).toBe(
     "/europe/england/london/central-library.md"
   )
+})
+
+it("only returns missing metadata after a successful empty lookup", async () => {
+  fetchLibrary.mockResolvedValueOnce({ data: null, localeFallback: false })
+
+  const metadata = await generateMetadata({ params: Promise.resolve(params) })
+
+  expect(metadata).toEqual({
+    title: "Library not found",
+    robots: { index: false },
+  })
+})
+
+it("propagates CMS errors instead of returning missing metadata", async () => {
+  const error = new Error("CMS temporarily unavailable")
+  fetchLibrary.mockRejectedValueOnce(error)
+
+  await expect(
+    generateMetadata({ params: Promise.resolve(params) })
+  ).rejects.toBe(error)
 })

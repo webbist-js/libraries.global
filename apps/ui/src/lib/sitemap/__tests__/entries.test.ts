@@ -103,6 +103,9 @@ describe("sitemap coverage", () => {
     ).toBe(false)
     expect(entries?.some((e) => e.url.endsWith("/plans"))).toBe(true)
     expect(entries?.some((e) => e.url.endsWith("/sponsor"))).toBe(true)
+    expect(entries?.map((entry) => entry.url)).toContain(
+      "https://libraries.global/north-america/united-states/new-york/areas/erie-county-ny"
+    )
   })
 
   it("answers 503 on failure and 404 for invalid or exhausted files", async () => {

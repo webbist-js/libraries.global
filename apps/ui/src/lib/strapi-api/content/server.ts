@@ -1,6 +1,7 @@
 import "server-only"
 
 import {
+  cmsLocale,
   libraryTypeName,
   routeLocale,
   type ArticleSource,
@@ -34,7 +35,7 @@ import type {
   APIResponseCollection,
   StrapiLocalization,
 } from "@/types/api"
-import type { CustomFetchOptions } from "@/types/general"
+import type { AppError, CustomFetchOptions } from "@/types/general"
 
 type PopulatedPageData = Data.ContentType<"api::page.page"> & {
   localizations?: StrapiLocalization[]
@@ -370,32 +371,62 @@ async function fetchLibraryBySlug<T>(
   params: { locale: Locale; status: "draft" | "published" },
   requestInit?: RequestInit
 ): Promise<APIResponse<T>> {
-  const res = (await PublicStrapiClient.fetchAPI(
-    `/libraries/by-slug/${encodeURIComponent(slug)}`,
-    params,
-    requestInit
-  )) as { data?: T[] | null }
+  // Match the by-slug endpoint's accepted grammar, including minted slugs
+  // beginning with a dash. Malformed paths are misses without a CMS request.
+  if (slug.length > 255 || !/^-?[a-z0-9][a-z0-9._-]*$/i.test(slug))
+    return { data: null, meta: {} }
 
-  return { data: res.data?.pop() ?? null, meta: {} } as APIResponse<T>
+  try {
+    const res = (await PublicStrapiClient.fetchAPI(
+      `/libraries/by-slug/${encodeURIComponent(slug)}`,
+      params,
+      requestInit
+    )) as { data?: T[] } | null
+
+    if (
+      !Array.isArray(res?.data) ||
+      res.data.some((row) => !row || typeof row !== "object")
+    )
+      throw new Error("Invalid response from library lookup")
+
+    return { data: res.data.at(-1) ?? null, meta: {} }
+  } catch (error) {
+    if (
+      params.locale !== routing.defaultLocale &&
+      isUnavailableLibraryLocale(error, params.locale)
+    )
+      return { data: null, meta: {} }
+
+    throw error
+  }
+}
+
+function isUnavailableLibraryLocale(error: unknown, locale: Locale): boolean {
+  if (!(error instanceof Error)) return false
+
+  try {
+    const response = JSON.parse(error.message) as AppError | null
+
+    // The CMS library query guard also rejects the mapped Taiwan locale,
+    // so preserve the existing English fallback for that explicit response.
+    return (
+      response?.status === 400 &&
+      (response.message === "Invalid locale" ||
+        (response.message === "invalid_library_query" &&
+          cmsLocale(locale) !== locale))
+    )
+  } catch {
+    return false
+  }
 }
 
 async function fetchLibraryIn(slug: string, locale: Locale) {
   const dm = await draftMode()
 
-  try {
-    return await fetchLibraryBySlug<PopulatedLibraryData>(slug, {
-      locale,
-      status: dm.isEnabled ? "draft" : "published",
-    })
-  } catch (e: unknown) {
-    logNonBlockingError({
-      message: `Error fetching library '${slug}' for locale '${locale}'`,
-      error: {
-        error: e instanceof Error ? e.message : String(e),
-        stack: e instanceof Error ? e.stack : undefined,
-      },
-    })
-  }
+  return fetchLibraryBySlug<PopulatedLibraryData>(slug, {
+    locale,
+    status: dm.isEnabled ? "draft" : "published",
+  })
 }
 
 type LibraryPathData = {

@@ -4,6 +4,10 @@ import { docsArticlePath } from "@/components/docs/docs.config"
 import { betaEnabled } from "@/lib/beta/access"
 import { getEnvVar } from "@/lib/env-vars"
 import { isDevelopment, isProduction } from "@/lib/general-helpers"
+import {
+  ERIE_COUNTY_DIRECTORY_LOCALE,
+  ERIE_COUNTY_DIRECTORY_PATH,
+} from "@/lib/seo/erie-county"
 import { absoluteUrl, LIVE_LOCALES } from "@/lib/seo/metadata"
 
 import {
@@ -39,7 +43,7 @@ export async function sitemapFiles(): Promise<SitemapFile[]> {
           segment,
           total:
             segment === "pages"
-              ? STATIC_ROUTES.length
+              ? staticRoutesFor(locale).length
               : await sourceCount(segment, locale),
         }))
       )
@@ -77,11 +81,13 @@ export async function sitemapEntries(
     if (typeof data?.[""] !== "boolean" || typeof data?.journal !== "boolean")
       throw new Error("Invalid static-page visibility")
 
-    return STATIC_ROUTES.filter((r) => data[r.path] !== false).map((r) => ({
-      url: absoluteUrl(r.path, file.locale),
-      changeFrequency: r.changeFrequency,
-      priority: r.priority,
-    }))
+    return staticRoutesFor(file.locale)
+      .filter((r) => data[r.path] !== false)
+      .map((r) => ({
+        url: absoluteUrl(r.path, file.locale),
+        changeFrequency: r.changeFrequency,
+        priority: r.priority,
+      }))
   }
   const [rows, sections] = await Promise.all([
     sourceRows(
@@ -150,11 +156,18 @@ const STATIC_ROUTES: {
   path: string
   changeFrequency: SitemapEntry["changeFrequency"]
   priority: number
+  locale?: string
 }[] = [
   { path: "library-networks", changeFrequency: "weekly", priority: 0.6 },
   { path: "", changeFrequency: "daily", priority: 1 },
   { path: "about", changeFrequency: "monthly", priority: 0.6 },
   { path: "libraries", changeFrequency: "daily", priority: 0.9 },
+  {
+    path: ERIE_COUNTY_DIRECTORY_PATH,
+    changeFrequency: "weekly",
+    priority: 0.6,
+    locale: ERIE_COUNTY_DIRECTORY_LOCALE,
+  },
   { path: "map", changeFrequency: "weekly", priority: 0.7 },
   { path: "events", changeFrequency: "daily", priority: 0.7 },
   { path: "journal", changeFrequency: "weekly", priority: 0.6 },
@@ -180,3 +193,9 @@ const STATIC_ROUTES: {
   },
   { path: "sponsor", changeFrequency: "monthly", priority: 0.4 },
 ]
+
+function staticRoutesFor(locale: string) {
+  return STATIC_ROUTES.filter(
+    (route) => !route.locale || route.locale === locale
+  )
+}

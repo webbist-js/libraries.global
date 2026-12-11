@@ -5,6 +5,7 @@ import {
   sanitizeAnalyticsEvent,
 } from "@/lib/analytics-events"
 import { sanitizeCheckoutEvent } from "@/lib/checkout-analytics"
+import { ERIE_COUNTY_DIRECTORY_PATH } from "@/lib/seo/erie-county"
 import {
   sanitizeWorkspaceEvent,
   workspacePageContext,
@@ -58,6 +59,8 @@ function geographicPageType(parts: string[]) {
 }
 
 function pageTypeFor(path: string): string {
+  if (path === ERIE_COUNTY_DIRECTORY_PATH) return "area_directory"
+
   const parts = path.split("/").filter(Boolean)
   const section = parts[0] ?? "home"
   const directTypes: Record<string, string> = {

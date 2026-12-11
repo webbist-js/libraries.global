@@ -154,6 +154,8 @@ function LibraryRoutePage(props: {
   setRequestLocale(locale)
   const librarySlug = params.library
 
+  // Rejected CMS reads take the route's error path. During ISR, throwing
+  // also lets Next keep serving the last successful render.
   const libraryRes = use(fetchLibrary(librarySlug, locale))
   const library = libraryRes?.data
 

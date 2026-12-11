@@ -82,4 +82,10 @@ describe("public library record downloads", () => {
     fetchLibrary.mockResolvedValue({ data: null })
     expect((await call("json")).status).toBe(404)
   })
+  it("returns an uncached 503 when the CMS lookup fails", async () => {
+    fetchLibrary.mockRejectedValueOnce(new Error("CMS temporarily unavailable"))
+    const res = await call("json")
+    expect(res.status).toBe(503)
+    expect(res.headers.get("Cache-Control")).toBe("no-store")
+  })
 })

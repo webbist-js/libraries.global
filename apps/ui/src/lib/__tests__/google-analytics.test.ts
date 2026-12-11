@@ -145,6 +145,10 @@ describe("production analytics", () => {
     ["/fr/library-networks/public-network", "network"],
     ["/africa/egypt/library-services", "network_index"],
     ["/africa/egypt/library-services/public-service", "network"],
+    [
+      "/north-america/united-states/new-york/areas/erie-county-ny",
+      "area_directory",
+    ],
   ])("classifies %s as %s", (path, pageType) => {
     const { browser, views } = fixture("https://libraries.global", path)
     installGoogleAnalytics(browser)!.setConsent(true)

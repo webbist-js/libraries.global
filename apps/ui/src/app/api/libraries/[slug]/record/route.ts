@@ -63,7 +63,15 @@ export async function GET(
   const format = url.searchParams.get("format") === "csv" ? "csv" : "json"
   const locale = (url.searchParams.get("locale") ?? "en") as Locale
 
-  const res = await fetchLibrary(slug, locale)
+  let res: Awaited<ReturnType<typeof fetchLibrary>>
+  try {
+    res = await fetchLibrary(slug, locale)
+  } catch {
+    return NextResponse.json(
+      { error: "Library record temporarily unavailable" },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    )
+  }
   const library = res?.data
   if (!library)
     return NextResponse.json({ error: "Library not found" }, { status: 404 })

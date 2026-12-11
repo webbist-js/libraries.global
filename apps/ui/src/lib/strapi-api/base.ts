@@ -98,7 +98,7 @@ export default abstract class BaseStrapiClient {
       const { error } = json
       const appError: AppError = {
         name: error?.name,
-        message: error?.message,
+        message: typeof error === "string" ? error : error?.message,
         details: {
           url,
         },

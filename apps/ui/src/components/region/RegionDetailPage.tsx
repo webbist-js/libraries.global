@@ -63,6 +63,12 @@ import { T } from "@/lib/design-tokens"
 import type { DriveView } from "@/lib/drives/drive-view"
 import { proposeHref } from "@/lib/drives/propose-link"
 import { regionNationalLibraries } from "@/lib/find-search"
+import {
+  ERIE_COUNTY_AREA_SLUG,
+  ERIE_COUNTY_DIRECTORY_LOCALE,
+  ERIE_COUNTY_DIRECTORY_PATH,
+  ERIE_COUNTY_REGION_PATH,
+} from "@/lib/seo/erie-county"
 import type {
   PopulatedRegionData,
   QuickLink,
@@ -139,6 +145,9 @@ export async function RegionDetailPage({
   const continentName =
     region.continent?.name ?? region.country?.continent?.name
   const basePath = `/${continentSlug}/${countrySlug}/${slug}`
+  const hasErieDirectory =
+    locale === ERIE_COUNTY_DIRECTORY_LOCALE &&
+    basePath === ERIE_COUNTY_REGION_PATH
   const libraryCount = region.libraryCount ?? 0
   const libraries = region.libraries ?? []
   const nationalSelection =
@@ -273,7 +282,10 @@ export async function RegionDetailPage({
         name: area.name,
         count: area.libraryCount ?? 0,
         shareCount: area.placeBasedCount ?? area.libraryCount ?? 0,
-        href: `/libraries?area=${encodeURIComponent(area.slug)}`,
+        href:
+          hasErieDirectory && area.slug === ERIE_COUNTY_AREA_SLUG
+            ? ERIE_COUNTY_DIRECTORY_PATH
+            : `/libraries?area=${encodeURIComponent(area.slug)}`,
         addHref: placeAddHref({ ...place, area: area.slug }),
       }))}
     />
@@ -465,6 +477,15 @@ export async function RegionDetailPage({
               <div>
                 <section id="libraries" className="scroll-mt-24">
                   <LocationSectionHeading title={`Libraries in ${name}`} />
+                  {hasErieDirectory ? (
+                    <GlobalLink
+                      href={ERIE_COUNTY_DIRECTORY_PATH}
+                      className="mb-4 inline-flex min-h-11 items-center font-semibold underline underline-offset-3"
+                      style={{ color: T.accent.primary }}
+                    >
+                      Browse libraries in Erie County
+                    </GlobalLink>
+                  ) : null}
                   {libraries.length === 0 ? (
                     <p
                       className="mt-0 mb-4 text-base"

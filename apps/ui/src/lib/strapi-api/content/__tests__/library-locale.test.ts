@@ -55,7 +55,9 @@ it.each(["empty", "disabled"])(
   "falls back to English while Japanese content is %s",
   async (state) => {
     if (state === "disabled")
-      fetchAPI.mockRejectedValueOnce(new Error("Invalid locale"))
+      fetchAPI.mockRejectedValueOnce(
+        new Error(JSON.stringify({ status: 400, message: "Invalid locale" }))
+      )
     else fetchAPI.mockResolvedValueOnce({ data: [] })
     const library = {
       documentId: "same-library",
@@ -79,7 +81,11 @@ it.each(["empty", "disabled"])(
   "falls back to English while Taiwan content is %s",
   async (state) => {
     if (state === "disabled")
-      fetchAPI.mockRejectedValueOnce(new Error("Invalid locale"))
+      fetchAPI.mockRejectedValueOnce(
+        new Error(
+          JSON.stringify({ status: 400, message: "invalid_library_query" })
+        )
+      )
     else fetchAPI.mockResolvedValueOnce({ data: [] })
     const library = {
       documentId: "same-library",
@@ -98,3 +104,44 @@ it.each(["empty", "disabled"])(
     ])
   }
 )
+
+it("keeps a successful empty lookup as a confirmed miss", async () => {
+  fetchAPI.mockResolvedValueOnce({ data: [] })
+
+  expect(await fetchLibrary("missing-library", "en")).toEqual({
+    data: null,
+    meta: {},
+    localeFallback: false,
+  })
+})
+
+it("rejects malformed slugs without contacting the CMS", async () => {
+  expect((await fetchLibrary("invalid slug", "en"))?.data).toBeNull()
+  expect(fetchAPI).not.toHaveBeenCalled()
+})
+
+it.each(["en", "ja", "zh-TW"] as const)(
+  "propagates a CMS outage during the %s lookup",
+  async (locale) => {
+    const error = new Error(JSON.stringify({ status: 503 }))
+    fetchAPI.mockRejectedValueOnce(error)
+
+    await expect(fetchLibrary("library", locale)).rejects.toBe(error)
+    expect(fetchAPI).toHaveBeenCalledTimes(1)
+  }
+)
+
+it("propagates a failure during a missing translation's English fallback", async () => {
+  const error = new Error("fetch failed")
+  fetchAPI.mockResolvedValueOnce({ data: [] }).mockRejectedValueOnce(error)
+
+  await expect(fetchLibrary("library", "ja")).rejects.toBe(error)
+})
+
+it("treats a malformed successful CMS response as an error", async () => {
+  fetchAPI.mockResolvedValueOnce({})
+
+  await expect(fetchLibrary("library", "en")).rejects.toThrow(
+    "Invalid response from library lookup"
+  )
+})

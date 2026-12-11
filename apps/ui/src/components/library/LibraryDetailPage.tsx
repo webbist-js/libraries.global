@@ -59,6 +59,12 @@ import { StopsTimesSection } from "@/components/mobile/StopsTimesSection"
 import { placeAddHref } from "@/lib/contribution-place"
 import { T } from "@/lib/design-tokens"
 import { routing } from "@/lib/navigation"
+import {
+  ERIE_COUNTY_AREA_SLUG,
+  ERIE_COUNTY_DIRECTORY_LOCALE,
+  ERIE_COUNTY_DIRECTORY_PATH,
+  ERIE_COUNTY_REGION_PATH,
+} from "@/lib/seo/erie-county"
 import { publicCanonicalUrl } from "@/lib/seo/metadata"
 import type { DatasetRecord } from "@/lib/strapi-api/content/datasets"
 import type { LibraryAreaData } from "@/lib/strapi-api/content/library-area"
@@ -164,6 +170,10 @@ export function LibraryDetailPage({
     name: library.name ?? "",
     ...(locationLine ? { place: locationLine } : {}),
   }
+  const hasErieDirectory =
+    locale === ERIE_COUNTY_DIRECTORY_LOCALE &&
+    path.startsWith(`${ERIE_COUNTY_REGION_PATH}/`) &&
+    library.area?.slug === ERIE_COUNTY_AREA_SLUG
 
   const crumbs: BreadcrumbItem[] = [
     { href: "/", label: tUi("home") },
@@ -188,6 +198,14 @@ export function LibraryDetailPage({
           {
             href: `/${library.continent.slug}/${library.country.slug}/${library.region.slug}`,
             label: library.region.name ?? "",
+          },
+        ]
+      : []),
+    ...(hasErieDirectory
+      ? [
+          {
+            href: ERIE_COUNTY_DIRECTORY_PATH,
+            label: library.area?.name ?? "Erie County",
           },
         ]
       : []),
