@@ -58,7 +58,7 @@
     "@strapi/strapi": "5.62.0",
     "@strapi/utils": "5.62.0",
     "axios": "^1.21.0",
-    "better-auth": "1.7.7",
+    "better-auth": "1.7.16",
     "ckeditor5": "48.5.1",
     "diff": "^9.0.0",
     "free-email-domains": "1.12.13",
